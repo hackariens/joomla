@@ -19,7 +19,7 @@ vars:
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "joomla"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
-  FILESQL: '{{.FILESQL | default "dump.sql"}}'
+  FILESQL: '{{.FILESQL | default "01_joomla.sql"}}'
   FOLDERLAMPY: '{{.FOLDERLAMPY | default "lampy"}}'
   SERVERNAME: '{{.SERVERNAME | default "joomla.traefik.me"}}'
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
@@ -62,7 +62,7 @@ tasks:
     cmds:
     - task: default
 
-  joomla:getapacheconf:
+  getapacheconf:
     desc: "Récupère la configuration Apache depuis l'image Docker"
     silent: true
     cmds:
@@ -93,7 +93,7 @@ tasks:
     - unzip joomla.zip -d apps
     - rm -rf joomla.zip
 
-  joomla:copysql:
+  copysql:
     desc: "Copie le fichier SQL de dump dans le dossier joomla"
     silent: true
     cmds:
@@ -103,7 +103,7 @@ tasks:
         DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
         FORCE: true
 
-  joomla:getpull-image:
+  getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
     silent: true
     cmds:
@@ -111,7 +111,7 @@ tasks:
       vars:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
 
-  joomla:deploy:
+  deploy:
     desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
     silent: true
     cmds:
@@ -120,7 +120,7 @@ tasks:
         COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  joomla:waiting:
+  waiting:
     desc: "Attend que les services soient opérationnels"
     silent: true
     cmds:
@@ -129,7 +129,7 @@ tasks:
         CONTAINERS: "www"
         STACK_NAME: "{{.STACK_NAME}}"
 
-  joomla:ls:
+  ls:
     desc: "Liste les stacks et services Docker"
     silent: true
     cmds:
@@ -137,25 +137,26 @@ tasks:
       vars:
         STACK_NAME: "{{.STACK_NAME}}"
 
-  joomla:exec:
+  exec:
     desc: "Exécute une commande dans un conteneur en cours d'exécution"
     silent: true
     cmds:
-    - task: joomla:copysql
+    - task: copysql
     - task: create:apps
-    - task: joomla:getpull-image
-    - task: joomla:getapacheconf
-    - task: joomla:deploy
-    - task: joomla:waiting
-    - task: joomla:ls
+    - task: getpull-image
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
+    - task: getapacheconf
+    - task: deploy
+    - task: waiting
+    - task: ls
 
-  joomla:bash:
+  shell:
     desc: "Ouvre un shell bash dans le conteneur www"
     silent: true
     cmds:
     - task: docker:stack:shell
       vars:
-        STACK_NAME: "joomla"
+        STACK_NAME: "{{.STACK_NAME}}"
         SERVICE_NAME: "www"
 
   composer:exec:
@@ -164,7 +165,7 @@ tasks:
     vars:
       CMD: '{{.CMD | default ""}}'
     cmds:
-    - task: joomla:cmd-exec
+    - task: cmd
       vars:
         COMMAND: "composer {{.CMD}}"
 
@@ -231,3 +232,37 @@ tasks:
     - task: composer:exec
       vars:
         CMD: "install --no-progress --prefer-dist --optimize-autoloader --no-dev"
+
+  hooks:install:
+    desc: "Active les hooks Git versionnés (.githooks)"
+    cmds:
+    - git config core.hooksPath .githooks
+    - chmod +x .githooks/*
+    - echo "✅ Hooks Git activés (.githooks)"
+
+  hooks:uninstall:
+    desc: "Désinstalle les hooks Git (revient aux hooks par défaut)"
+    cmds:
+    - git config --unset core.hooksPath || true
+    - echo "✅ Hooks Git désinstallés"
+
+  cmd:
+    desc: "Execute a command"
+    silent: true
+    vars:
+      INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
+    cmds:
+    - task: docker:stack:exec
+      vars:
+        STACK_NAME: "{{.PROJECT_NAME}}"
+        SERVICE_NAME: "www"
+        COMMAND: "{{.COMMAND}}"
+        INTERACTIVE: "{{.INTERACTIVE}}"
+
+
+  remove:
+    desc: "Remove stack {{.PROJECT_NAME}}"
+    cmds:
+    - task: docker:stack:remove
+      vars:
+        STACK_NAME: "{{.PROJECT_NAME}}"

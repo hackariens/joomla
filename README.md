@@ -1,56 +1,79 @@
-# Welcome to @hackariens/joomla 👋
+# @hackariens/joomla 👋
 
 ![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?cacheSeconds=2592000)
 ![Documentation](https://img.shields.io/badge/documentation-yes-brightgreen.svg)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/hackariens/joomla/graphs/commit-activity)
 ![Continuous Integration](https://github.com/hackariens/joomla/actions/workflows/ci.yml/badge.svg?branch=develop)
 
-> Template de site internet sous joomla
+> Template de site internet sous Joomla
 
 ## 🏠 [Homepage](https://github.com/hackariens/joomla#readme)
 
-<!-- ALL-CONTRIBUTORS-BADGE:START - Do not remove or modify this section -->
+<!-- ALL-CONTRIBUTORS-BADGE:START - do not remove or modify this section -->
 ![All Contributors](https://img.shields.io/badge/all_contributors-7-orange.svg?style=flat-square)
 <!-- ALL-CONTRIBUTORS-BADGE:END -->
 
-## Need
-
-Software:
+## Prérequis
 
 - [task](https://taskfile.dev/)
-- [nodejs](https://nodejs.org/)
+- [Node.js](https://nodejs.org/)
 - [lampy](https://github.com/koromerzhin/lampy)
 
-Config:
+Config :
 
 docker swarm
 
-Hosts:
+Hosts :
 
 - joomla.traefik.me
 
-## Download
+## Téléchargement
 
 ```sh
 git clone --recursive git@github.com:hackariens/joomla.git joomla
 cd joomla
 ```
 
-## Environnment
+## Environnement
 
-Edit .env with .env.example
+```sh
+cp .env.example .env
+```
 
-## Create apps
+Éditer `.env` selon vos besoins.
+
+## Installation
+
+```sh
+npm install
+```
+
+## Création des apps
 
 ```sh
 task create:apps
 ```
 
-## Launch
+## Lancement
 
-``` sh
-task joomla:exec
+```sh
+task exec
 ```
+
+## Commandes utiles
+
+```sh
+task lint:all       # lint YAML, Markdown, Actions
+task hooks:install  # active les hooks Git (.githooks)
+```
+
+## Hooks Git
+
+```sh
+task hooks:install
+```
+
+Active les hooks versionnés dans `.githooks/` (pre-commit : `task lint:all`, commit-msg : Conventional Commits).
 
 ## Author
 
@@ -63,10 +86,8 @@ task joomla:exec
 
 ## 🤝 Contributing
 
-Contributions, issues and feature requests are welcome! Feel free to check
-[issues page](https://github.com/hackariens/joomla/issues).
-You can also take a look at the
-[contributing guide](https://github.com/hackariens/joomla/blob/develop/CONTRIBUTING.md).
+Contributions, issues and feature requests are welcome!
+Feel free to check the [issues page](https://github.com/hackariens/joomla/issues).
 
 ## Show your support
 
@@ -76,16 +97,13 @@ Give a ⭐️ if this project helped you!
 
 Copyright © 2020 [Koromerzhin](https://github.com/koromerzhin).
 
-This project is
-[MIT](https://github.com/hackariens/joomla/blob/develop/LICENSE)
-licensed.
+This project is [MIT](https://github.com/koromerzhin/joomla/blob/develop/LICENSE) licensed.
 
 ## ✨ Contributors
 
-Thanks goes to these wonderful people
-([emoji key](https://allcontributors.org/docs/en/emoji-key)):
+Thanks goes to these wonderful people ([emoji key](https://allcontributors.org/docs/en/emoji-key)):
 
-<!-- ALL-CONTRIBUTORS-LIST:START - Do not remove or modify this section -->
+<!-- ALL-CONTRIBUTORS-LIST:START - do not remove or modify this section -->
 <!-- prettier-ignore-start -->
 <!-- markdownlint-disable -->
 <table>
@@ -107,11 +125,8 @@ Thanks goes to these wonderful people
 
 <!-- ALL-CONTRIBUTORS-LIST:END -->
 
-This project follows the
-[all-contributors](https://github.com/all-contributors/all-contributors)
-specification. Contributions of any kind welcome!
+This project follows the [all-contributors](https://github.com/all-contributors/all-contributors) specification. Contributions of any kind welcome!
 
 ---
 
-_This README was generated with ❤️ by
-[readme-md-generator](https://github.com/kefranabg/readme-md-generator)_
+_This README was generated with ❤️ by [readme-md-generator](https://github.com/kefranabg/readme-md-generator)_

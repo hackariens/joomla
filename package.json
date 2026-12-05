@@ -4,7 +4,9 @@
   "description": "Template de site internet sous joomla",
   "main": "index.js",
   "scripts": {
-    "release": "release-it"
+    "release": "release-it",
+    "hooks:install": "task hooks:install",
+    "prepare": "git config core.hooksPath .githooks && chmod +x .githooks/* 2>/dev/null || true"
   },
   "repository": {
     "type": "git",
