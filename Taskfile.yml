@@ -89,19 +89,13 @@ tasks:
     desc: "Crée le dossier apps et télécharge Joomla"
     silent: true
     cmds:
-    - wget https://downloads.joomla.org/cms/joomla4/4-2-6/Joomla_4-2-6-Stable-Full_Package.zip?format=zip -O joomla.zip
-    - unzip joomla.zip -d apps
-    - rm -rf joomla.zip
+    - '[ -d apps ] || (wget https://downloads.joomla.org/cms/joomla4/4-2-6/Joomla_4-2-6-Stable-Full_Package.zip?format=zip -O joomla.zip && unzip joomla.zip -d apps && rm -f joomla.zip)'
 
   copysql:
     desc: "Copie le fichier SQL de dump dans le dossier joomla"
     silent: true
     cmds:
-    - task: utils:file:copy
-      vars:
-        SOURCE_FILE: ./{{.FOLDERSQL}}/{{.FILESQL}}
-        DEST_DIR: "{{.FOLDERLAMPY}}/mariadb_init/"
-        FORCE: true
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
 
   getpull-image:
     desc: "Télécharge les images Docker définies dans le docker-compose.yml"
@@ -144,7 +138,6 @@ tasks:
     - task: copysql
     - task: create:apps
     - task: getpull-image
-    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
     - task: getapacheconf
     - task: deploy
     - task: waiting
