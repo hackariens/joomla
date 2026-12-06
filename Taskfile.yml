@@ -15,7 +15,6 @@ includes:
 
 vars:
   # Variables avec valeurs par défaut depuis .env ou valeurs de fallback
-  PROJECT_NAME: '{{.PROJECT_NAME | default "joomla"}}'
   ENVIRONMENT: '{{.ENVIRONMENT | default "development"}}'
   STACK_NAME: '{{.STACK | default "joomla"}}'
   FOLDERSQL: '{{.FOLDERSQL | default "database_init"}}'
@@ -25,132 +24,18 @@ vars:
   DOCKERCOMPOSEFILE: '{{.DOCKERCOMPOSEFILE | default "docker-compose-lampy.yml"}}'
 
 tasks:
-  default:
-    desc: "Affiche l'aide et les tâches disponibles"
+  cmd:
+    desc: "Execute a command"
     silent: true
+    vars:
+      INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
     cmds:
-    - echo "🛠️  Collection de Taskfiles pour le développement"
-    - echo ""
-    - echo "Tâches globales disponibles :"
-    - task --list
-    - echo ""
-
-  lint:all:
-    desc: "Exécute tous les linters disponibles"
-    cmds:
-    - task: lint:yml
-      vars:
-        IGNORE_DIR: "taskfiles,apps"
-    - task: lint:md
-      vars:
-        IGNORE_DIR: "taskfiles,apps"
-    - task: lint:action
-    - task: lint:docker
-
-  info:
-    desc: "Affiche les informations du projet avec les variables d'environnement"
-    silent: true
-    cmds:
-    - |
-      export PROJECT_VERSION=$(jq -r .version package.json)
-      echo "🛠️  {{.PROJECT_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
-      echo "Environnement: {{.ENVIRONMENT}}"
-
-  help:
-    desc: "Affiche l'aide détaillée"
-    aliases: [ h ]
-    cmds:
-    - task: default
-
-  getapacheconf:
-    desc: "Récupère la configuration Apache depuis l'image Docker"
-    silent: true
-    cmds:
-    - rm -rf ./conf/apache2 || true
-    - mkdir -p ./conf/apache2
-    - task docker:create CONTAINER_NAME=joomla-php IMAGE_NAME=$(awk '/www:/ {f=1} f && /image:/ {print $2; exit}' {{.DOCKERCOMPOSEFILE}})
-    - task: docker:getfile
-      vars:
-        CONTAINER_NAME: "joomla-php"
-        FILE_PATH: "/etc/apache2/sites-available/000-default.conf"
-        DEST_PATH: "./conf/apache2/000-default.conf"
-    - task: docker:getfile
-      vars:
-        CONTAINER_NAME: "joomla-php"
-        FILE_PATH: "/etc/apache2/apache2.conf"
-        DEST_PATH: "./conf/apache2/apache2.conf"
-    - docker rm -f joomla-php
-    - task: apache:updateconfig
-      vars:
-        SERVERNAME: "{{.SERVERNAME}}"
-        APACHE_DOCUMENT_ROOT: "/var/www"
-
-  create:apps:
-    desc: "Crée le dossier apps et télécharge Joomla"
-    silent: true
-    cmds:
-    - '[ -d apps ] || (wget https://downloads.joomla.org/cms/joomla4/4-2-6/Joomla_4-2-6-Stable-Full_Package.zip?format=zip -O joomla.zip && unzip joomla.zip -d apps && rm -f joomla.zip)'
-
-  copysql:
-    desc: "Copie le fichier SQL de dump dans le dossier joomla"
-    silent: true
-    cmds:
-    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
-
-  getpull-image:
-    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
-    silent: true
-    cmds:
-    - task: docker:images:pull
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-
-  deploy:
-    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
-    silent: true
-    cmds:
-    - task: docker:stack:deploy
-      vars:
-        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  waiting:
-    desc: "Attend que les services soient opérationnels"
-    silent: true
-    cmds:
-    - task: docker:stack:check:containers:ready
-      vars:
-        CONTAINERS: "www"
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  ls:
-    desc: "Liste les stacks et services Docker"
-    silent: true
-    cmds:
-    - task: docker:stack:services
-      vars:
-        STACK_NAME: "{{.STACK_NAME}}"
-
-  exec:
-    desc: "Exécute une commande dans un conteneur en cours d'exécution"
-    silent: true
-    cmds:
-    - task: copysql
-    - task: create:apps
-    - task: getpull-image
-    - task: getapacheconf
-    - task: deploy
-    - task: waiting
-    - task: ls
-
-  shell:
-    desc: "Ouvre un shell bash dans le conteneur www"
-    silent: true
-    cmds:
-    - task: docker:stack:shell
+    - task: docker:stack:exec
       vars:
         STACK_NAME: "{{.STACK_NAME}}"
         SERVICE_NAME: "www"
+        COMMAND: "{{.COMMAND}}"
+        INTERACTIVE: "{{.INTERACTIVE}}"
 
   composer:exec:
     desc: "Exécute une commande Composer"
@@ -177,6 +62,22 @@ tasks:
     - task: composer:exec
       vars:
         CMD: "install"
+
+  composer:install:dev:
+    desc: "Installe les dépendances Composer pour le développement"
+    silent: true
+    cmds:
+    - task: composer:exec
+      vars:
+        CMD: "install --no-progress --prefer-dist --optimize-autoloader"
+
+  composer:install:prod:
+    desc: "Installe les dépendances Composer pour la production"
+    silent: true
+    cmds:
+    - task: composer:exec
+      vars:
+        CMD: "install --no-progress --prefer-dist --optimize-autoloader --no-dev"
 
   composer:outdated:
     desc: "Affiche les dépendances obsolètes"
@@ -210,21 +111,85 @@ tasks:
       vars:
         CMD: "validate"
 
-  composer:install:dev:
-    desc: "Installe les dépendances Composer pour le développement"
+  copysql:
+    desc: "Copie le fichier SQL de dump dans le dossier joomla"
     silent: true
     cmds:
-    - task: composer:exec
-      vars:
-        CMD: "install --no-progress --prefer-dist --optimize-autoloader"
+    - task -d "{{.FOLDERLAMPY}}" sql FILE="mariadb_init/{{.FILESQL}}"
 
-  composer:install:prod:
-    desc: "Installe les dépendances Composer pour la production"
+  create:apps:
+    desc: "Crée le dossier apps et télécharge Joomla"
     silent: true
     cmds:
-    - task: composer:exec
+    - '[ -d apps ] || (wget https://downloads.joomla.org/cms/joomla4/4-2-6/Joomla_4-2-6-Stable-Full_Package.zip?format=zip -O joomla.zip && unzip joomla.zip -d apps && rm -f joomla.zip)'
+
+  default:
+    desc: "Affiche l'aide et les tâches disponibles"
+    silent: true
+    cmds:
+    - echo "🛠️  Collection de Taskfiles pour le développement"
+    - echo ""
+    - echo "Tâches globales disponibles :"
+    - task --list
+    - echo ""
+
+  deploy:
+    desc: "Déploie les stacks Docker définies dans les fichiers docker-compose"
+    silent: true
+    cmds:
+    - task: docker:stack:deploy
       vars:
-        CMD: "install --no-progress --prefer-dist --optimize-autoloader --no-dev"
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+        STACK_NAME: "{{.STACK_NAME}}"
+
+  exec:
+    desc: "Exécute une commande dans un conteneur en cours d'exécution"
+    silent: true
+    cmds:
+    - task: copysql
+    - task: create:apps
+    - task: getpull-image
+    - task: getapacheconf
+    - task: deploy
+    - task: waiting
+    - task: ls
+
+  getapacheconf:
+    desc: "Récupère la configuration Apache depuis l'image Docker"
+    silent: true
+    cmds:
+    - rm -rf ./conf/apache2 || true
+    - mkdir -p ./conf/apache2
+    - task docker:create CONTAINER_NAME=joomla-php IMAGE_NAME=$(awk '/www:/ {f=1} f && /image:/ {print $2; exit}' {{.DOCKERCOMPOSEFILE}})
+    - task: docker:getfile
+      vars:
+        CONTAINER_NAME: "joomla-php"
+        FILE_PATH: "/etc/apache2/sites-available/000-default.conf"
+        DEST_PATH: "./conf/apache2/000-default.conf"
+    - task: docker:getfile
+      vars:
+        CONTAINER_NAME: "joomla-php"
+        FILE_PATH: "/etc/apache2/apache2.conf"
+        DEST_PATH: "./conf/apache2/apache2.conf"
+    - docker rm -f joomla-php
+    - task: apache:updateconfig
+      vars:
+        SERVERNAME: "{{.SERVERNAME}}"
+        APACHE_DOCUMENT_ROOT: "/var/www"
+
+  getpull-image:
+    desc: "Télécharge les images Docker définies dans le docker-compose.yml"
+    silent: true
+    cmds:
+    - task: docker:images:pull
+      vars:
+        COMPOSE_FILE: "{{.DOCKERCOMPOSEFILE}}"
+
+  help:
+    desc: "Affiche l'aide détaillée"
+    aliases: [ h ]
+    cmds:
+    - task: default
 
   hooks:install:
     desc: "Active les hooks Git versionnés (.githooks)"
@@ -239,23 +204,56 @@ tasks:
     - git config --unset core.hooksPath || true
     - echo "✅ Hooks Git désinstallés"
 
-  cmd:
-    desc: "Execute a command"
+  info:
+    desc: "Affiche les informations du projet avec les variables d'environnement"
     silent: true
-    vars:
-      INTERACTIVE: '{{.INTERACTIVE | default "true"}}'
     cmds:
-    - task: docker:stack:exec
-      vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
-        SERVICE_NAME: "www"
-        COMMAND: "{{.COMMAND}}"
-        INTERACTIVE: "{{.INTERACTIVE}}"
+    - |
+      export PROJECT_VERSION=$(jq -r .version package.json)
+      echo "🛠️  {{.STACK_NAME}} v$PROJECT_VERSION - Collection de Taskfiles"
+      echo "Environnement: {{.ENVIRONMENT}}"
 
+  lint:all:
+    desc: "Exécute tous les linters disponibles"
+    cmds:
+    - task: lint:yml
+      vars:
+        IGNORE_DIR: "taskfiles,apps"
+    - task: lint:md
+      vars:
+        IGNORE_DIR: "taskfiles,apps"
+    - task: lint:action
+    - task: lint:docker
+
+  ls:
+    desc: "Liste les stacks et services Docker"
+    silent: true
+    cmds:
+    - task: docker:stack:services
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
 
   remove:
-    desc: "Remove stack {{.PROJECT_NAME}}"
+    desc: "Remove stack {{.STACK_NAME}}"
     cmds:
     - task: docker:stack:remove
       vars:
-        STACK_NAME: "{{.PROJECT_NAME}}"
+        STACK_NAME: "{{.STACK_NAME}}"
+
+  shell:
+    desc: "Ouvre un shell bash dans le conteneur www"
+    silent: true
+    cmds:
+    - task: docker:stack:shell
+      vars:
+        STACK_NAME: "{{.STACK_NAME}}"
+        SERVICE_NAME: "www"
+
+  waiting:
+    desc: "Attend que les services soient opérationnels"
+    silent: true
+    cmds:
+    - task: docker:stack:check:containers:ready
+      vars:
+        CONTAINERS: "www"
+        STACK_NAME: "{{.STACK_NAME}}"
