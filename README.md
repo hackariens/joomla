@@ -1,6 +1,6 @@
 # @hackariens/joomla 👋
 
-![Version](https://img.shields.io/badge/version-1.0.0-blue.svg?cacheSeconds=2592000)
+![Version](https://img.shields.io/github/v/tag/hackariens/joomla)
 ![Documentation](https://img.shields.io/badge/documentation-yes-brightgreen.svg)
 [![Maintenance](https://img.shields.io/badge/Maintained%3F-yes-green.svg)](https://github.com/hackariens/joomla/graphs/commit-activity)
 ![Continuous Integration](https://github.com/hackariens/joomla/actions/workflows/ci.yml/badge.svg?branch=develop)
